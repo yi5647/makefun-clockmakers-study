@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Clockmaker's Study — Escape Room</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0b0e1a; color: #f3e9d2; font-family: Georgia, 'Times New Roman', serif;
+         min-height: 100vh; display: flex; flex-direction: column; align-items: center; }
+  header { width: 1180px; max-width: 98vw; display: flex; justify-content: space-between;
+           align-items: baseline; padding: 14px 6px 8px; }
+  h1 { font-size: 30px; letter-spacing: 2px; color: #e8c87a; text-shadow: 0 2px 12px #000; }
+  h1 small { display: block; font-size: 13px; letter-spacing: 4px; color: #9db4d8; }
+  #hud { font-size: 16px; color: #cfe0ff; }
+  #hud b { color: #e8c87a; font-variant-numeric: tabular-nums; }
+  button { font-family: inherit; cursor: pointer; }
+  .hudbtn { background: #1d2745; color: #f3e9d2; border: 1px solid #e8c87a66; border-radius: 8px;
+            padding: 6px 14px; margin-left: 8px; font-size: 14px; }
+  .hudbtn:hover { background: #2a3860; }
+  /* ---------- the room, one frame ---------- */
+  #room { position: relative; width: 1180px; max-width: 98vw; height: 640px; overflow: hidden;
+          border: 3px solid #6b5322; border-radius: 14px; box-shadow: 0 24px 70px #000c, inset 0 0 120px #0009;
+          background: linear-gradient(180deg, #2c3a5e 0%, #24304f 46%, #1a2238 47%, #141a2c 100%); }
+  #wallpaper { position: absolute; inset: 0 0 46% 0; opacity: .35;
+    background: repeating-linear-gradient(90deg, transparent 0 46px, #ffffff14 46px 48px),
+                repeating-linear-gradient(0deg, transparent 0 46px, #ffffff0d 46px 48px); }
+  #floor { position: absolute; left: 0; right: 0; bottom: 0; height: 27%;
+    background: repeating-linear-gradient(90deg, #4a3421 0 118px, #3c2a1a 118px 122px),
+                linear-gradient(180deg, #5a4028, #33241a);
+    transform: perspective(600px) rotateX(38deg); transform-origin: bottom; }
+  #rug { position: absolute; left: 330px; bottom: 26px; width: 520px; height: 118px; border-radius: 50%;
+    background: radial-gradient(ellipse at center, #7a2e35 0 42%, #a03a42 43% 58%, #5c222a 59% 74%, #c9a24d 75% 78%, #4a1c22 79%);
+    box-shadow: 0 10px 30px #000a; }
+  .hot { position: absolute; cursor: pointer; transition: filter .15s, transform .15s; }
+  .hot:hover { filter: brightness(1.18) drop-shadow(0 0 10px #e8c87a88); }
+  .hot.done { cursor: default; }
+  .tag { position: absolute; left: 50%; transform: translateX(-50%); bottom: -24px; white-space: nowrap;
+         font-size: 12px; letter-spacing: 2px; color: #cfe0ff; text-shadow: 0 1px 4px #000; }
+  /* window + moon */
+  #window { left: 56px; top: 54px; width: 196px; height: 300px; border: 10px solid #4a3421; border-radius: 90px 90px 6px 6px;
+    background: linear-gradient(180deg, #0a1230, #1b2c5e 70%, #2a4076); overflow: hidden;
+    box-shadow: inset 0 0 40px #000, 0 8px 24px #0008; }
+  #window:before, #window:after { content: ''; position: absolute; background: #4a3421; }
+  #window:before { left: 50%; top: 0; bottom: 0; width: 8px; margin-left: -4px; }
+  #window:after { top: 46%; left: 0; right: 0; height: 8px; }
+  #moon { position: absolute; right: 26px; top: 34px; width: 54px; height: 54px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 36%, #fffbe8, #e8d9a0 62%, #c9b26a);
+    box-shadow: 0 0 34px 12px #f5e6b866; }
+  .star { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; opacity: .9; }
+  #moonbeam { position: absolute; left: 120px; top: 330px; width: 340px; height: 260px; pointer-events: none;
+    background: linear-gradient(115deg, #f5e6b82e, transparent 65%); clip-path: polygon(0 0, 42% 0, 100% 100%, 18% 100%); }
+  /* clock — the clue in plain sight */
+  #clock { left: 330px; top: 44px; width: 168px; height: 168px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 42%, #fdf6df, #ecd9a8 68%, #c9a24d);
+    border: 12px solid #5a4028; box-shadow: 0 12px 30px #000a, inset 0 0 26px #8a6a2a66; }
+  #clock .num { position: absolute; font-size: 19px; font-weight: bold; color: #4a3421; }
+  #handH, #handM { position: absolute; left: 50%; bottom: 50%; transform-origin: 50% 100%; border-radius: 4px; background: #33241a; }
+  #handH { width: 8px; height: 42px; margin-left: -4px; transform: rotate(217.5deg); }
+  #handM { width: 5px; height: 62px; margin-left: -2.5px; transform: rotate(150deg); }
+  #pin { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%;
+         background: radial-gradient(circle at 35% 35%, #ffe9a8, #b8860b); }
+  #pendulum { position: absolute; left: 50%; top: 196px; width: 4px; height: 74px; margin-left: -2px;
+    background: #b8860b; transform-origin: top; animation: swing 2.4s ease-in-out infinite alternate; }
+  #pendulum:after { content: ''; position: absolute; bottom: -26px; left: 50%; margin-left: -15px; width: 30px; height: 30px;
+    border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe9a8, #b8860b); }
+  @keyframes swing { from { transform: rotate(13deg); } to { transform: rotate(-13deg); } }
+  /* painting */
+  #painting { left: 548px; width: 204px; top: 58px; width: 218px; height: 156px; border: 10px solid #b8860b;
+    background: linear-gradient(180deg, #f2b879 0%, #d97b5a 44%, #5e3a5e 72%, #2c2440 100%);
+    box-shadow: 0 10px 26px #0009; overflow: hidden; }
+  #painting .sun { position: absolute; left: 78px; top: 44px; width: 52px; height: 52px; border-radius: 50%;
+    background: radial-gradient(circle, #fff3c4, #f2a541); box-shadow: 0 0 26px #f2a541aa; }
+  #painting .hill { position: absolute; bottom: -34px; width: 240px; height: 96px; border-radius: 50%; background: #241c36; }
+  /* bookshelf */
+  #shelf { position: absolute; left: 792px; top: 46px; width: 226px; height: 330px; background: linear-gradient(180deg, #5a4028, #3c2a1a);
+    border: 6px solid #2c1e12; border-radius: 6px; box-shadow: 0 14px 34px #000a; padding: 16px 14px; }
+  .shelfrow { display: flex; align-items: flex-end; gap: 5px; height: 88px; padding: 0 4px;
+    border-bottom: 10px solid #2c1e12; margin-bottom: 14px; }
+  .book { width: 23px; border-radius: 3px 3px 0 0; cursor: pointer; position: relative;
+    box-shadow: inset -5px 0 6px #0007, inset 3px 0 4px #fff3; transition: transform .18s, filter .18s; }
+  .book:hover { transform: translateY(-7px); filter: brightness(1.25); }
+  .book.pulled { transform: translateY(-16px) rotate(-4deg); filter: brightness(1.35) drop-shadow(0 0 8px #e8c87a); }
+  .book:after { content: ''; position: absolute; left: 5px; right: 5px; top: 10px; height: 3px; background: #e8c87a99; }
+  /* desk + safe + lamp */
+  #desk { left: 300px; bottom: 118px; width: 470px; height: 128px;
+    background: linear-gradient(180deg, #6e4f30, #4a3421); border-radius: 8px 8px 4px 4px;
+    box-shadow: 0 18px 34px #000b; }
+  #desk:before { content: ''; position: absolute; left: -14px; right: -14px; top: -16px; height: 20px;
+    background: linear-gradient(180deg, #86623c, #5a4028); border-radius: 6px; }
+  #note { left: 356px; bottom: 268px; width: 118px; height: 76px; background: #fdf6df; color: #4a3421;
+    transform: rotate(-5deg); padding: 9px 11px; font-size: 13.5px; line-height: 1.35; border-radius: 2px;
+    box-shadow: 0 6px 16px #0009; }
+  #note b { color: #8a2e35; }
+  #lamp { left: 640px; bottom: 238px; width: 74px; height: 118px; }
+  #lamp .shade { width: 74px; height: 46px; background: linear-gradient(180deg, #2e7d6b, #1c5447);
+    clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%); }
+  #lamp .stem { width: 6px; height: 56px; background: #b8860b; margin: 0 auto; }
+  #lamp .base { width: 46px; height: 10px; background: #8a6a2a; border-radius: 5px; margin: 0 auto; }
+  #lampglow { position: absolute; left: 556px; bottom: 210px; width: 244px; height: 190px; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 18%, #ffe9a855, transparent 68%); }
+  #safe { left: 96px; bottom: 108px; width: 158px; height: 158px; border-radius: 12px;
+    background: linear-gradient(145deg, #4d5a6e, #2c3547 60%, #1e2635); border: 4px solid #141a26;
+    box-shadow: 0 16px 32px #000b, inset 0 2px 0 #ffffff33; }
+  #safe .dial { position: absolute; left: 18px; top: 20px; width: 62px; height: 62px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 34%, #d8dee8, #7c8aa0 66%, #45536a); border: 4px solid #141a26; }
+  #safe .dial:after { content: ''; position: absolute; left: 50%; top: 5px; width: 5px; height: 20px; margin-left: -2.5px;
+    background: #8a2e35; border-radius: 3px; }
+  #safe .screen { position: absolute; right: 14px; top: 26px; width: 52px; height: 30px; border-radius: 5px;
+    background: #0d2417; color: #57f2a0; font-family: 'Courier New', monospace; font-size: 19px;
+    text-align: center; line-height: 30px; letter-spacing: 3px; box-shadow: inset 0 0 10px #000; }
+  #safe .keys { position: absolute; right: 14px; top: 64px; width: 52px; display: grid;
+    grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  #safe .keys i { height: 13px; border-radius: 3px; background: #5c6c84; box-shadow: 0 2px 0 #141a26; }
+  #safe.open { background: linear-gradient(145deg, #6e5a3a, #453723 60%, #2c2214); }
+  /* door with three locks */
+  #door { right: 26px; bottom: 96px; width: 154px; height: 392px; border-radius: 84px 84px 4px 4px;
+    background: repeating-linear-gradient(90deg, #5a3d24 0 40px, #4a3220 40px 44px),
+                linear-gradient(180deg, #6e4f30, #453016);
+    border: 8px solid #2c1e12; box-shadow: 0 18px 40px #000c, inset 0 0 46px #000a; }
+  #door .arch { position: absolute; inset: 16px; border: 3px solid #c9a24d55; border-radius: 70px 70px 3px 3px; }
+  .lock { position: absolute; left: 50%; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 32%, #ffe9a8, #b8860b 66%, #7a5a10); border: 3px solid #4a3808;
+    box-shadow: 0 5px 14px #000a; text-align: center; line-height: 40px; font-size: 19px; }
+  .lock.open { background: radial-gradient(circle at 38% 32%, #b8f2c8, #2e9d5b 66%, #17653a); }
+  #lock1 { top: 96px; } #lock2 { top: 176px; } #lock3 { top: 256px; }
+  #knob { position: absolute; right: 16px; top: 196px; width: 22px; height: 22px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffe9a8, #b8860b); box-shadow: 0 3px 8px #000a; }
+  /* message + inventory */
+  #bar { width: 1180px; max-width: 98vw; display: flex; gap: 14px; margin-top: 14px; align-items: stretch; }
+  #msg { flex: 1; min-height: 74px; background: #141b30; border: 1px solid #e8c87a55; border-radius: 12px;
+    padding: 13px 18px; font-size: 17.5px; line-height: 1.45; }
+  #msg b { color: #e8c87a; }
+  #inv { width: 330px; background: #141b30; border: 1px solid #e8c87a55; border-radius: 12px; padding: 10px 14px; }
+  #inv h2 { font-size: 12px; letter-spacing: 3px; color: #9db4d8; margin-bottom: 8px; }
+  #slots { display: flex; gap: 10px; }
+  .slot { width: 62px; height: 62px; border: 2px dashed #e8c87a44; border-radius: 10px; display: flex;
+    flex-direction: column; align-items: center; justify-content: center; font-size: 27px; background: #0d1326; }
+  .slot small { font-size: 10px; letter-spacing: 1px; color: #cfe0ff; }
+  .slot.full { border-style: solid; border-color: #e8c87a; background: #1d2745; }
+  /* keypad modal + win */
+  .veil { position: fixed; inset: 0; background: #05070fd9; display: none; align-items: center; justify-content: center; z-index: 9; }
+  .veil.show { display: flex; }
+  .card { background: linear-gradient(180deg, #232f52, #141b30); border: 2px solid #e8c87a; border-radius: 18px;
+    padding: 30px 38px; text-align: center; box-shadow: 0 30px 80px #000; max-width: 520px; }
+  .card h2 { color: #e8c87a; letter-spacing: 2px; margin-bottom: 8px; font-size: 26px; }
+  .card p { color: #cfe0ff; line-height: 1.5; margin-bottom: 16px; }
+  #padDisplay { font-family: 'Courier New', monospace; font-size: 38px; letter-spacing: 12px; color: #57f2a0;
+    background: #0d2417; border-radius: 10px; padding: 8px 0 8px 12px; margin-bottom: 16px; min-height: 62px; }
+  #pad { display: grid; grid-template-columns: repeat(3, 74px); gap: 10px; justify-content: center; }
+  #pad button { height: 56px; font-size: 23px; border-radius: 12px; border: 1px solid #e8c87a77;
+    background: #1d2745; color: #f3e9d2; }
+  #pad button:hover { background: #2a3860; }
+  .bigbtn { background: linear-gradient(180deg, #e8c87a, #b8860b); color: #2c1e12; border: 0; border-radius: 12px;
+    padding: 13px 34px; font-size: 18px; font-weight: bold; margin-top: 18px; }
+  footer { color: #7c8fb8; font-size: 13px; padding: 12px 0 20px; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>THE CLOCKMAKER'S STUDY<small>AN ESCAPE ROOM IN ONE FRAME</small></h1>
+  <div id="hud">⏱ <b id="timer">00:00</b> · locks <b id="lockCount">0 / 3</b>
+    <button class="hudbtn" id="hintBtn">💡 Hint</button>
+    <button class="hudbtn" id="restartBtn">↺ Restart</button></div>
+</header>
+
+<div id="room">
+  <div id="wallpaper"></div><div id="floor"></div><div id="rug"></div>
+  <div id="window" class="hot" data-act="window"><div id="moon"></div></div>
+  <div id="moonbeam"></div>
+  <div id="clock" class="hot" data-act="clock">
+    <div id="handH"></div><div id="handM"></div><div id="pin"></div><div id="pendulum"></div>
+    <span class="tag">THE STOPPED CLOCK</span>
+  </div>
+  <div id="painting" class="hot" data-act="painting"><div class="sun"></div><div class="hill"></div>
+    <span class="tag">SUNSET, 1897</span></div>
+  <div id="shelf"></div>
+  <div id="lampglow"></div>
+  <div id="desk" class="hot" data-act="desk"></div>
+  <div id="note" class="hot" data-act="note">Shelve by heart:<br><b>ember</b>, <b>honey</b>, <b>sea</b>.<br>— E.</div>
+  <div id="lamp" class="hot" data-act="lamp"><div class="shade"></div><div class="stem"></div><div class="base"></div></div>
+  <div id="safe" class="hot" data-act="safe">
+    <div class="dial"></div><div class="screen" id="safeScreen">----</div>
+    <div class="keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <span class="tag">KEYPAD SAFE</span>
+  </div>
+  <div id="door" class="hot" data-act="door">
+    <div class="arch"></div>
+    <div class="lock" id="lock1">🔒</div><div class="lock" id="lock2">🔒</div><div class="lock" id="lock3">🔒</div>
+    <div id="knob"></div><span class="tag">THREE LOCKS</span>
+  </div>
+</div>
+
+<div id="bar">
+  <div id="msg"></div>
+  <div id="inv"><h2>INVENTORY</h2><div id="slots">
+    <div class="slot" id="slot-brass"></div><div class="slot" id="slot-silver"></div>
+    <div class="slot" id="slot-gear"></div><div class="slot" id="slot-crank"></div>
+  </div></div>
+</div>
+<footer>Click to examine · number keys type on the keypad · H for a hint · R to restart</footer>
+
+<div class="veil" id="padVeil"><div class="card">
+  <h2>🔐 KEYPAD SAFE</h2><p>Four digits. The room already knows them —<br>something here stopped telling the time.</p>
+  <div id="padDisplay">____</div><div id="pad"></div>
+  <button class="bigbtn" id="padClose">Step back</button>
+</div></div>
+
+<div class="veil" id="winVeil"><div class="card">
+  <h2>🌅 YOU ESCAPED</h2>
+  <p id="winText"></p>
+  <button class="bigbtn" id="againBtn">Play again</button>
+</div></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const state = { brass:false, silver:false, gear:false, crank:false,
+                safeOpen:false, shelfOpen:false, clockFixed:false,
+                locks:0, bookStep:0, seconds:0, won:false, hints:0 };
+const BOOK_ORDER = ['ember','honey','sea'];   // red, gold, teal — the desk note's riddle
+let padCode = '';
+
+function say(html){ $('msg').innerHTML = html; }
+function give(item, icon, label){
+  state[item] = true;
+  const slot = $('slot-' + item);
+  slot.className = 'slot full'; slot.innerHTML = icon + '<small>' + label + '</small>';
+}
+function openLock(n){
+  state.locks++;
+  const el = $('lock' + n); el.className = 'lock open'; el.textContent = '🔓';
+  $('lockCount').textContent = state.locks + ' / 3';
+  if (state.locks === 3) win();
+}
+
+/* bookshelf: three rows, three coloured spines matter */
+const ROWS = [
+  [['#5e3a5e',72],['#2e5e4e',80],['#8a2e35',76,'ember'],['#33415e',68],['#6e4f30',82],['#7a5a8a',70],['#2c4a6e',78]],
+  [['#33415e',78],['#c9a24d',74,'honey'],['#5e3a5e',82],['#8a5a2e',66],['#2e5e4e',80],['#6e2e4a',72],['#45536a',76]],
+  [['#6e4f30',70],['#2c4a6e',80],['#7a3a2e',74],['#1f6e6e',78,'sea'],['#5e3a5e',68],['#8a6a2a',82],['#33415e',72]],
+];
+for (const row of ROWS){
+  const div = document.createElement('div'); div.className = 'shelfrow';
+  for (const [color, h, name] of row){
+    const b = document.createElement('div');
+    b.className = 'book'; b.style.background = color; b.style.height = h + 'px';
+    b.title = name ? 'A ' + name + '-coloured spine' : 'A dusty volume';
+    b.onclick = () => pullBook(b, name);
+    div.appendChild(b);
+  }
+  $('shelf').appendChild(div);
+}
+function pullBook(el, name){
+  if (state.shelfOpen){ say('The shelf stands swung open, a <b>silver key</b> already taken from its hollow.'); return; }
+  if (!name){ say('Dust, gilt titles, somebody else\'s marginalia. This one is not part of the pattern.'); return; }
+  if (name === BOOK_ORDER[state.bookStep]){
+    el.classList.add('pulled'); state.bookStep++;
+    if (state.bookStep === 3){
+      state.shelfOpen = true; give('silver','🗝️','SILVER KEY');
+      say('Ember, honey, sea — <b>click</b>. The whole shelf swings on a hidden hinge, and in the hollow behind it: a <b>silver key</b>.');
+    } else say('The ' + name + ' book slides out and <b>stays</b>, as if held by a catch. ' + state.bookStep + ' of 3.');
+  } else {
+    state.bookStep = 0;
+    document.querySelectorAll('.book.pulled').forEach(b => b.classList.remove('pulled'));
+    say('Wrong order — every pulled book thuds back into place. The note said: <b>ember, honey, sea</b>.');
+  }
+}
+
+/* clock numerals */
+for (let n = 1; n <= 12; n++){
+  const s = document.createElement('span'); s.className = 'num'; s.textContent = n;
+  const a = (n / 12) * Math.PI * 2;
+  s.style.left = (72 + Math.sin(a) * 56) + 'px'; s.style.top = (66 - Math.cos(a) * 56) + 'px';
+  $('clock').appendChild(s);
+}
+for (let i = 0; i < 26; i++){
+  const s = document.createElement('div'); s.className = 'star';
+  s.style.left = (8 + Math.random() * 168) + 'px'; s.style.top = (10 + Math.random() * 240) + 'px';
+  $('window').appendChild(s);
+}
+
+/* keypad */
+const pad = $('pad');
+for (const k of ['1','2','3','4','5','6','7','8','9','C','0','⌫']){
+  const b = document.createElement('button'); b.textContent = k;
+  b.onclick = () => pressKey(k); pad.appendChild(b);
+}
+function pressKey(k){
+  if (k === 'C') padCode = '';
+  else if (k === '⌫') padCode = padCode.slice(0, -1);
+  else if (padCode.length < 4) padCode += k;
+  $('padDisplay').textContent = (padCode + '____').slice(0, 4);
+  if (padCode.length === 4) setTimeout(checkCode, 260);
+}
+function checkCode(){
+  if (padCode === '0725'){
+    state.safeOpen = true; give('brass','🔑','BRASS KEY');
+    $('safe').classList.add('open'); $('safeScreen').textContent = 'OPEN';
+    $('padVeil').classList.remove('show');
+    say('The safe sighs open. Inside, on green velvet: a <b>brass key</b> and a loose <b>clock gear</b>. You take both.');
+    give('gear','⚙️','GEAR');
+  } else {
+    $('padDisplay').textContent = 'NOPE'; padCode = '';
+    setTimeout(() => $('padDisplay').textContent = '____', 700);
+  }
+}
+
+const ACTIONS = {
+  window: () => say('Moonlight, rooftops, and a street three floors down. The window is painted shut — <b>the door is the way out</b>.'),
+  clock: () => {
+    if (state.clockFixed){ say('The clock ticks again, smug as a cat. Behind its face, the third lock\'s bolt has withdrawn.'); return; }
+    if (state.gear){
+      state.clockFixed = true; openLock(3);
+      say('You fit the <b>gear</b> behind the clock face and turn the crank of its works. Tick… tock… and somewhere in the door, the <b>third lock</b> lets go.');
+    } else say('The clock stopped at <b>7:25</b> — hour hand near seven, minute hand on the five. It has been 7:25 in this room for a very long time. A gear is missing behind the face.');
+  },
+  painting: () => say('“Sunset, 1897.” Behind the canvas, a pencilled arrow points at the <b>bookshelf</b>. Even the art here is giving directions.'),
+  note: () => say('The note reads: <b>“Shelve by heart: ember, honey, sea. — E.”</b> Ember is red, honey is gold, sea is teal. Three books, in that order.'),
+  lamp: () => say('A green banker lamp. Under its glow the desk note is easy to read — which is rather the point of it.'),
+  desk: () => say('Blotters, nibs, a cold cup of tea with a skin on it. Nothing here but the <b>note</b> — read that.'),
+  safe: () => {
+    if (state.safeOpen){ say('The safe stands open and empty. Green velvet, faint smell of machine oil.'); return; }
+    padCode = ''; $('padDisplay').textContent = '____';
+    $('padVeil').classList.add('show');
+  },
+  door: () => {
+    if (state.brass && state.locks === 0){ openLock(1); say('The <b>brass key</b> turns with a deep, satisfying clunk. <b>Lock one of three.</b>'); }
+    else if (state.silver && state.locks === 1){ openLock(2); say('The <b>silver key</b> is colder, and turns the other way. <b>Lock two of three.</b> One remains — and it has no keyhole.'); }
+    else if (state.locks === 2) say('Two locks open. The third has <b>no keyhole at all</b> — it is wound, not keyed. What in this room runs on gears?');
+    else say('Three locks: brass, silver, and one with no keyhole. You hold ' +
+      ([state.brass && 'a brass key', state.silver && 'a silver key'].filter(Boolean).join(' and ') || 'no keys yet') + '.');
+  },
+};
+document.querySelectorAll('.hot').forEach(el =>
+  el.addEventListener('click', () => ACTIONS[el.dataset.act] && ACTIONS[el.dataset.act]()));
+$('padClose').onclick = () => $('padVeil').classList.remove('show');
+
+const HINTS = [
+  'The clock stopped at a time. Four digits, hour then minute — try the safe.',
+  'The desk note names three colours. Pull those books in order: red, gold, teal.',
+  'Brass key first, silver key second — both turn in the door.',
+  'The third lock is wound, not keyed. The safe held a gear; the clock is missing one.',
+];
+$('hintBtn').onclick = () => say('💡 ' + HINTS[Math.min(state.hints++, HINTS.length - 1)]);
+$('restartBtn').onclick = () => location.reload();
+$('againBtn').onclick = () => location.reload();
+document.addEventListener('keydown', e => {
+  if ($('padVeil').classList.contains('show')){
+    if (/^[0-9]$/.test(e.key)) pressKey(e.key);
+    if (e.key === 'Backspace') pressKey('⌫');
+    if (e.key === 'Escape') $('padVeil').classList.remove('show');
+  } else if (e.key === 'h' || e.key === 'H') $('hintBtn').click();
+  else if (e.key === 'r' || e.key === 'R') location.reload();
+});
+
+setInterval(() => {
+  if (state.won) return;
+  state.seconds++;
+  $('timer').textContent = String(Math.floor(state.seconds / 60)).padStart(2, '0') +
+    ':' + String(state.seconds % 60).padStart(2, '0');
+}, 1000);
+
+function win(){
+  state.won = true;
+  $('winText').innerHTML = 'The door swings wide on a stairwell washed in dawn. ' +
+    'You escaped the Clockmaker\'s Study in <b>' + $('timer').textContent + '</b>' +
+    (state.hints ? ', with ' + state.hints + ' hint' + (state.hints > 1 ? 's' : '') : ', no hints') +
+    '. Behind you, the clock ticks on — 7:26 at last.';
+  setTimeout(() => $('winVeil').classList.add('show'), 650);
+  say('🌅 <b>The door is open.</b> Dawn, stairs, freedom.');
+}
+
+/* screenshot presets: ?shot=mid | ?shot=win (real game states, for the dossier) */
+const shot = new URLSearchParams(location.search).get('shot');
+say('You wake in the <b>Clockmaker\'s Study</b>. The door has <b>three locks</b>; the clock has stopped at <b>7:25</b>; a note waits under the lamp. Click around — everything here is a clue.');
+if (shot === 'mid'){
+  state.safeOpen = true; $('safe').classList.add('open'); $('safeScreen').textContent = 'OPEN';
+  give('brass','🔑','BRASS KEY'); give('gear','⚙️','GEAR'); give('silver','🗝️','SILVER KEY');
+  openLock(1);
+  document.querySelectorAll('.book')[2].classList.add('pulled');
+  say('Ember, honey, sea — the shelf swung open on a <b>silver key</b>. The safe gave up its <b>brass key</b> and a <b>gear</b>. One lock down, two to go.');
+} else if (shot === 'win'){
+  give('brass','🔑','BRASS KEY'); give('silver','🗝️','SILVER KEY'); give('gear','⚙️','GEAR');
+  state.seconds = 187; $('timer').textContent = '03:07';
+  openLock(1); openLock(2); openLock(3);
+}
+</script>
+</body>
+</html>
